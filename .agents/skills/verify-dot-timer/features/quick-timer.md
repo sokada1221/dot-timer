@@ -1,11 +1,11 @@
 # Quick timer
 
-Quick timer lets a user launch a single countdown block in one tap from four presets or a custom duration picker, pause, resume, reset, and keep accurate wall-clock time across page reloads.
+Quick timer lets a user start a countdown in one tap from four presets or a custom duration picker, pause, resume, reset, and keep wall-clock time across page reloads.
 
 ## Sub-features
 
-- `quick-preset-start` starts a 5, 10, 25, or 60 minute countdown with a single tap from idle.
-- `quick-custom-duration` opens the inline stepper (`−5`, `−1`, `+1`, `+5`), adjusts duration (`1–120m`), cancels or starts it.
+- `quick-preset-start` starts a 5, 10, 25, or 60 minute countdown with one tap from idle.
+- `quick-custom-duration` opens the inline stepper (`−5`, `−1`, `+1`, `+5`), adjusts duration from 1 to 120 minutes, and cancels or starts it.
 - `quick-pause-resume` pauses a running countdown and resumes from the remaining wall-clock duration.
 - `quick-reset` returns a running or paused countdown to the idle preset dock.
 - `quick-reload-persist` restores an active countdown from `localStorage` after a full page reload without losing running status.
@@ -21,7 +21,7 @@ Quick timer lets a user launch a single countdown block in one tap from four pre
 Preconditions:
 
 - `control-dot.mjs doctor --run-id "$DOT_VERIFY_RUN_ID"` reports `"healthy": true`.
-- Baseline state is restored with `control-dot.mjs browser reset-storage --run-id "$DOT_VERIFY_RUN_ID"` at viewport `412×915`.
+- Baseline state is restored with `control-dot.mjs browser reset-storage --run-id "$DOT_VERIFY_RUN_ID"` at viewport `412x915`.
 
 - **One-tap preset start.** Tap the 25-minute preset. Run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Start 25 minute timer"`. The bottom dock switches to `Reset timer` and `Pause timer`, and `browser state` shows `display.status: "running"`, `display.dotCount: 25`, `display.activeDots: 1`, and `localStorage.timerState.status: "running"`.
 - **Pause and resume.** Pause then resume the countdown. Run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Pause timer"`, inspect `browser state` (`display.status: "paused"`, `phaseLabel: "Paused"`, `localStorage.timerState.endTime: null`), then run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Resume timer"`. The `Pause timer` button returns and `localStorage.timerState.endTime` is restored.
@@ -34,4 +34,4 @@ Preconditions:
 
 - Leaving a running timer untouched for 15 seconds triggers auto-dim OLED ambient mode and covers controls with the wake overlay. Tap the wake overlay (`--role button --name "OLED ambient mode active"`) or disable auto-dim in Settings when stepping slowly through commands.
 - The `Reset timer` button does not clear the last chosen duration; it resets to idle at that duration so the pixel matrix still previews that block size.
-- Screen Wake Lock (`navigator.wakeLock`) may report `"Running"` instead of `"Awake"` in headless Chrome depending on document focus; do not fail a run on `"Running"` vs `"Awake"` alone.
+- Screen Wake Lock (`navigator.wakeLock`) may report `"Running"` instead of `"Awake"` in headless Chrome depending on document focus. Do not fail a run on `"Running"` versus `"Awake"` alone.

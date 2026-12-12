@@ -1,26 +1,26 @@
 ---
 name: verify-dot-timer
-description: "Verify the Dot minimal Pomodoro PWA in real headless Chrome at mobile Pixel viewports — launch an isolated preview build, health-check it, drive user flows, and capture screenshots, ARIA snapshots, and localStorage proof. Use after UI, timer engine, alert, OLED ambient, or PWA changes."
+description: "Verify the Dot web app in headless Chrome at mobile viewports by launching an isolated preview build, running health checks, driving user flows, and capturing screenshots, ARIA snapshots, and localStorage state. Use after UI, timer engine, alert, ambient mode, or PWA changes."
 ---
 
-# Verify Dot Timer
+# Verify Dot timer
 
-Drive the real built **Dot** PWA in an isolated headless Chrome instance (default Pixel portrait `412×915`) and capture reproducible user-level proof.
+Drive the built Dot web app in an isolated headless Chrome instance at the default mobile portrait viewport of `412x915` and capture reproducible user-level proof.
 
-All commands assume the repository root (`dot-timer`) as the working directory and a unique `RUN_ID` (for example `export DOT_VERIFY_RUN_ID="run-$(date +%s)"`).
+All commands assume the repository root `dot-timer` as the working directory and a unique `RUN_ID`, such as `export DOT_VERIFY_RUN_ID="run-$(date +%s)"`.
 
-## Surface & Prerequisites
+## Scope and prerequisites
 
-- **Primary surface:** Mobile-first web PWA (`src/App.tsx`, `dist/index.html`) targeting Pixel portrait (`412×915`) and landscape (`915×412`).
-- **Secondary surfaces:** PWA manifest (`dist/manifest.webmanifest`), Service Worker (`dist/sw.js`), and Android home-screen shortcut URLs (`/?start=25`, `/?start=5`, `/?mode=pomodoro&autostart=1`).
-- **Runtime prerequisites:** Node 20+ (tested on Node 24, uses built-in `fetch` and `WebSocket`), `node_modules` installed (`npm ci`), and a local Chrome/Chromium binary (override with `DOT_VERIFY_CHROME=/path/to/chrome`).
-- **macOS sandbox note:** Headless Chrome cannot create nested macOS Seatbelt sandbox extensions inside a restricted shell sandbox, and sandboxed shells block localhost CDP sockets and cross-sandbox PID signals. Run all `control-dot.mjs` commands (`launch`, `doctor`, `browser`, `cleanup`) in the same unsandboxed shell environment.
-- **Serial driving per run:** Run `browser` commands serially within a `--run-id` (they share one live browser tab); use distinct `--run-id` values if running parallel sessions.
-- **Isolation:** Every `--run-id` gets its own ephemeral preview port, ephemeral CDP port, and disposable Chrome `--user-data-dir` under `/tmp/dot-timer-verify-<RUN_ID>/` (fresh `localStorage`, zero shared state with the user's browser or concurrent runs).
+- The primary target is the mobile web app (`src/App.tsx` and `dist/index.html`) at `412x915` portrait and `915x412` landscape viewports.
+- Secondary targets are the web manifest (`dist/manifest.webmanifest`), Service Worker (`dist/sw.js`), and Android shortcut URLs (`/?start=25`, `/?start=5`, `/?mode=pomodoro&autostart=1`).
+- Runtime prerequisites are Node 20 or newer (tested on Node 24 with built-in `fetch` and `WebSocket`), installed `node_modules` via `npm ci`, and a local Chrome or Chromium binary (override with `DOT_VERIFY_CHROME=/path/to/chrome`).
+- Headless Chrome cannot create nested macOS Seatbelt sandbox extensions inside a restricted shell sandbox, and sandboxed shells block localhost CDP sockets and cross-sandbox PID signals. Run all `control-dot.mjs` commands (`launch`, `doctor`, `browser`, `cleanup`) in the same unsandboxed shell environment.
+- Run `browser` commands serially within one `--run-id`, because they share one live browser tab. Pass distinct `--run-id` values for parallel sessions.
+- Each `--run-id` gets its own ephemeral preview port, ephemeral CDP port, and disposable Chrome `--user-data-dir` under `/tmp/dot-timer-verify-<RUN_ID>/`, with fresh `localStorage` and no shared state with the user's browser or other runs.
 
 ## Launch
 
-Build the production PWA bundle (required so `vite-plugin-pwa` emits `manifest.webmanifest`, `registerSW.js`, and `sw.js`) and start an isolated `vite preview` server + headless Chrome session:
+Build the production bundle so `vite-plugin-pwa` emits `manifest.webmanifest`, `registerSW.js`, and `sw.js`, then start an isolated `vite preview` server and headless Chrome session:
 
 ```bash
 export DOT_VERIFY_RUN_ID="verify-$(date +%s)"
@@ -32,28 +32,28 @@ export DOT_EVIDENCE_DIR="/tmp/dot-timer-evidence/$DOT_VERIFY_RUN_ID"
   --rebuild
 ```
 
-Launch is **ready** only when the command exits `0` and prints JSON with `"ok": true`, `url`, `serverPid`, `chromePid`, `cdpPort`, and `gitRev`. Internally it waits for HTTP `200` on `/` (containing `Dot — Minimal Timer`), HTTP `200` on `/manifest.webmanifest`, live CDP page target, mobile `412×915` viewport setup, and `.app-shell` mounted in the DOM.
+Launch is ready only when the command exits `0` and prints JSON containing `"ok": true`, `url`, `serverPid`, `chromePid`, `cdpPort`, and `gitRev`. The script waits for HTTP `200` on `/` containing `<title>Dot</title>`, HTTP `200` on `/manifest.webmanifest`, a live CDP page target, a `412x915` viewport, and `.app-shell` mounted in the DOM.
 
-Refuse to overwrite an existing live session: if `launch` reports a session is already running for that `--run-id`, run `cleanup` or pick a new `--run-id`. Always run `cleanup` when finished (and after any failed iteration).
+Never overwrite an existing live session. If `launch` reports a session is already running for that `--run-id`, run `cleanup` or pick a new `--run-id`. Always run `cleanup` when finished and after any failed iteration.
 
 ## Doctor
 
-Run this read-only health check before driving the first feature and any time the app behaves unexpectedly:
+Run this read-only health check before driving the first feature and whenever the app behaves unexpectedly:
 
 ```bash
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs doctor \
   --run-id "$DOT_VERIFY_RUN_ID"
 ```
 
-Doctor exits `0` (`"healthy": true`) only when all eight checks pass:
+Doctor exits `0` with `"healthy": true` only when all eight checks pass:
 
-1. `serverAlive` and `chromeAlive` — both tracked PIDs from `session.json` are still running.
-2. `gitRevMatch` — `git rev-parse --short HEAD` matches the revision the preview server was built from.
-3. `indexOk` — `GET /` returns `200` with `Dot — Minimal Timer`.
-4. `manifestOk` — `GET /manifest.webmanifest` returns `200` with `short_name: "Dot"`.
-5. `swOk` — `GET /sw.js` returns `200`.
-6. `cdpOk` — headless Chrome responds on the session's tracked `cdpPort` with a live page target.
-7. `noPageErrors` — zero uncaught `error` or `unhandledrejection` events recorded on the page.
+1. `serverAlive` and `chromeAlive` confirm both tracked PIDs from `session.json` are running.
+2. `gitRevMatch` confirms `git rev-parse --short HEAD` matches the revision the preview server was built from.
+3. `indexOk` confirms `GET /` returns `200` with `<title>Dot</title>`.
+4. `manifestOk` confirms `GET /manifest.webmanifest` returns `200` with `short_name: "Dot"`.
+5. `swOk` confirms `GET /sw.js` returns `200`.
+6. `cdpOk` confirms headless Chrome responds on the tracked `cdpPort` with a live page target.
+7. `noPageErrors` confirms zero uncaught `error` or `unhandledrejection` events on the page.
 
 If `gitRevMatch` is `false`, run `cleanup` and `launch --rebuild` before driving.
 
@@ -61,21 +61,21 @@ If `gitRevMatch` is `false`, run `cleanup` and `launch --rebuild` before driving
 
 Read [features/README.md](./features/README.md) first, then follow the matching feature recipe under `features/`:
 
-- [Quick timer](./features/quick-timer.md) — 1-tap presets (`5`, `10`, `25`, `60`), custom duration stepper, pause/resume/reset, reload persistence.
-- [Display views](./features/display-views.md) — adaptive 5-col / 10-col pixel matrix, minutes-only number view, tap-to-toggle, persisted view preference.
-- [Pomodoro cycle](./features/pomodoro-cycle.md) — Focus, Short Break, Long Break progression, round dots, sage break accent, skip/start controls.
-- [OLED ambient & desk mode](./features/oled-ambient.md) — manual & auto-dim pure-black OLED mode, tap-to-wake without pausing, portrait & landscape ergonomics.
-- [Settings, alerts & launcher shortcuts](./features/settings-and-shortcuts.md) — Settings dialog, alert presets & toggles, Pomodoro config, Android shortcut URLs (`/?start=25`, `/?mode=pomodoro&autostart=1`).
+- [Quick timer](./features/quick-timer.md) covers one-tap presets (`5`, `10`, `25`, `60`), the custom duration stepper, pause, resume, reset, and reload persistence.
+- [Display views](./features/display-views.md) covers the 5-column and 10-column pixel grid, the minutes-only number view, tap-to-toggle, and persisted view preference.
+- [Pomodoro cycle](./features/pomodoro-cycle.md) covers Focus, Short Break, and Long Break progression, round dots, the break accent, and skip and start controls.
+- [Ambient and desk mode](./features/oled-ambient.md) covers manual and auto-dim black ambient mode, tap-to-wake without pausing, and portrait and landscape layouts.
+- [Settings, alerts, and launcher shortcuts](./features/settings-and-shortcuts.md) covers the Settings dialog, alert presets and toggles, Pomodoro settings, and Android shortcut URLs (`/?start=25` and `/?mode=pomodoro&autostart=1`).
 
 Drive only through real ARIA roles and accessible names:
 
 ```bash
-# Click by ARIA role + accessible name
+# Click by ARIA role and accessible name
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click \
   --run-id "$DOT_VERIFY_RUN_ID" \
   --role button --name "Start 25 minute timer"
 
-# Switch viewport (e.g., Pixel landscape)
+# Switch viewport to landscape
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser viewport 915 412 \
   --run-id "$DOT_VERIFY_RUN_ID"
 
@@ -83,33 +83,33 @@ Drive only through real ARIA roles and accessible names:
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser open "/?start=25" \
   --run-id "$DOT_VERIFY_RUN_ID"
 
-# Reload page to prove localStorage wall-clock persistence
+# Reload page to check localStorage wall-clock persistence
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser reload \
   --run-id "$DOT_VERIFY_RUN_ID"
 
-# Inspect live UI + persisted localStorage + computed OLED styles
+# Inspect live UI, persisted localStorage, and computed styles
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser state \
   --run-id "$DOT_VERIFY_RUN_ID" \
   --path "$DOT_EVIDENCE_DIR/quick-timer/running.state.json"
 
-# Reset back to clean empty-storage baseline between features
+# Reset to an empty-storage baseline between features
 .agents/skills/verify-dot-timer/scripts/control-dot.mjs browser reset-storage \
   --run-id "$DOT_VERIFY_RUN_ID"
 ```
 
 ## Evidence
 
-Store all proof artifacts under `$DOT_EVIDENCE_DIR/<feature-id>/` (default `/tmp/dot-timer-evidence/<RUN_ID>/<feature-id>/`), **outside** the run's scratch directory `/tmp/dot-timer-verify-<RUN_ID>/` and outside the git tree.
+Store all proof artifacts under `$DOT_EVIDENCE_DIR/<feature-id>/` (default `/tmp/dot-timer-evidence/<RUN_ID>/<feature-id>/`), outside `/tmp/dot-timer-verify-<RUN_ID>/` and outside the git tree.
 
 Proof standards:
 
-- Exercise the real user path (clicks, taps, reloads, URL launches) — never call internal React setters or mutate `localStorage` to fake a transition.
-- Capture **both** the action output and the resulting state:
-  1. PNG screenshot (`browser screenshot --path ...`) showing visual layout and app identity.
-  2. Live ARIA tree snapshot (`browser snapshot --aria --path ...`) showing accessible roles, names, and states.
-  3. State JSON (`browser state --path ...`) proving DOM attributes, computed colors, `overflow.horizontal === false`, `pageErrors: []`, and real persisted side effects in `localStorage` (`dot_timer_settings_v1`, `dot_timer_state_v1`).
-- For settings or timer persistence, prove the persisted side effect with `browser reload` followed by `browser state`.
-- Audio chime synthesis (Web Audio API) and device haptics (`navigator.vibrate`) cannot be physically heard or felt in headless Chrome; verify the UI state, persisted `localStorage.settings.alerts`, and zero `pageErrors` on chime preview, and report hardware audio/vibration output as unverified in headless Chrome.
+- Exercise the real user path with clicks, taps, reloads, and URL launches. Never call internal React setters or mutate `localStorage` to fake a transition.
+- Capture both the action output and the resulting state:
+  1. A PNG screenshot (`browser screenshot --path ...`) showing visual layout and app state.
+  2. A live ARIA tree snapshot (`browser snapshot --aria --path ...`) showing accessible roles, names, and states.
+  3. A state JSON file (`browser state --path ...`) showing DOM attributes, computed colors, `overflow.horizontal === false`, `pageErrors: []`, and persisted `localStorage` keys (`dot_timer_settings_v1` and `dot_timer_state_v1`).
+- For settings or timer persistence, prove the persisted state with `browser reload` followed by `browser state`.
+- Headless Chrome cannot play audible Web Audio chimes or run device vibration via `navigator.vibrate`. Verify the UI state, persisted `localStorage.settings.alerts`, and zero `pageErrors` on chime preview, and report physical audio and vibration output as unverified in headless Chrome.
 
 ## Cleanup
 
@@ -120,13 +120,13 @@ Tear down only the processes and scratch state owned by this run:
   --run-id "$DOT_VERIFY_RUN_ID"
 ```
 
-- Kills only the exact `chromePid` and `serverPid` recorded in `/tmp/dot-timer-verify-<RUN_ID>/session.json` — never kills by process name (`pkill`/`killall`).
-- Deletes `/tmp/dot-timer-verify-<RUN_ID>/` (disposable Chrome profile, logs, `session.json`).
-- **Never deletes** `$DOT_EVIDENCE_DIR`. After `cleanup`, always confirm proof artifacts still exist on disk (`ls -la "$DOT_EVIDENCE_DIR"`).
+- Kills only the exact `chromePid` and `serverPid` recorded in `/tmp/dot-timer-verify-<RUN_ID>/session.json`. Never kill processes by name with `pkill` or `killall`.
+- Deletes `/tmp/dot-timer-verify-<RUN_ID>/`, including the disposable Chrome profile, logs, and `session.json`.
+- Leaves `$DOT_EVIDENCE_DIR` intact. After `cleanup`, confirm proof artifacts still exist on disk with `ls -la "$DOT_EVIDENCE_DIR"`.
 
 ## Helpers
 
-- **`.agents/skills/verify-dot-timer/scripts/control-dot.mjs`** (executable Node 24 ESM CLI, zero npm dependencies):
+- `.agents/skills/verify-dot-timer/scripts/control-dot.mjs` is an executable Node 24 ESM CLI with no npm dependencies:
   - `launch [--run-id <id>] [--port <n>] [--cdp-port <n>] [--width <px>] [--height <px>] [--rebuild] [--evidence-dir <dir>]`
   - `doctor [--run-id <id>]`
   - `browser open <path>`
@@ -141,4 +141,4 @@ Tear down only the processes and scratch state owned by this run:
   - `browser screenshot --path <file.png>`
   - `browser reset-storage`
   - `cleanup [--run-id <id>]`
-- Environment variables: `DOT_VERIFY_RUN_ID` (default `default`), `DOT_VERIFY_CHROME` (explicit Chrome/Chromium binary path).
+- Environment variables: `DOT_VERIFY_RUN_ID` (default `default`) and `DOT_VERIFY_CHROME` (explicit Chrome or Chromium binary path).
