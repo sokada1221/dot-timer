@@ -586,7 +586,7 @@ async function cmdLaunch(flags) {
     await waitForHttp(`${url}/`, 15_000, async (res) => {
       if (!res.ok) return false;
       const body = await res.text();
-      return body.includes('Dot — Minimal Timer');
+      return body.includes('<title>Dot</title>');
     });
     await waitForHttp(`${url}/manifest.webmanifest`, 5_000);
 
@@ -670,7 +670,7 @@ async function cmdDoctor(flags) {
   try {
     const indexRes = await fetch(`${session.url}/`);
     const html = await indexRes.text();
-    checks.indexOk = indexRes.ok && html.includes('Dot — Minimal Timer');
+    checks.indexOk = indexRes.ok && html.includes('<title>Dot</title>');
   } catch {
     checks.indexOk = false;
   }

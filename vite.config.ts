@@ -21,10 +21,10 @@ export default defineConfig(({ mode }) => {
         ],
         manifest: {
           id: './',
-          name: 'Dot — Minimal Pomodoro Timer',
+          name: 'Dot',
           short_name: 'Dot',
           description:
-            'Calm, pixel-grid Pomodoro and interval timer with OLED ambient desk mode and gentle alerts.',
+            'Pomodoro and interval timer with a pixel grid display, black ambient mode, and Web Audio chimes.',
           start_url: './',
           scope: './',
           display: 'standalone',

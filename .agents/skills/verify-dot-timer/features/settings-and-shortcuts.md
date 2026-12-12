@@ -1,12 +1,12 @@
-# Settings, alerts & launcher shortcuts
+# Settings, alerts, and launcher shortcuts
 
-Settings let a user customize gentle alert modes (chime tone/volume/preview, vibration, silent flash, 1-minute soft cue), Pomodoro lengths, and OLED dim delay, while PWA launcher shortcut URLs start sessions directly from the Android home screen.
+Settings let a user configure alerts (chime tone, volume, preview, vibration, silent flash, and 1-minute warning), Pomodoro lengths, and OLED dim delay. PWA launcher shortcut URLs start sessions directly from the Android home screen.
 
 ## Sub-features
 
-- `alert-quick-cycle` cycles the top-bar alert button across Soft chime → Vibrate only → Silent flash → Soft chime.
-- `settings-alerts-persist` changes chime tone (`Felt` / `Wood` / `Bowl`), volume slider, and alert toggles, persisting across reload.
-- `settings-pomodoro-live-idle` updates Pomodoro Focus/Break lengths and immediately refreshes an idle Pomodoro display.
+- `alert-quick-cycle` cycles the top-bar alert button from Soft chime to Vibrate only, then Silent flash, and back to Soft chime.
+- `settings-alerts-persist` changes chime tone (`Felt`, `Wood`, `Bowl`), volume slider, and alert toggles, persisting across reload.
+- `settings-pomodoro-live-idle` updates Pomodoro Focus and Break lengths and refreshes an idle Pomodoro display.
 - `settings-escape-close` closes the Settings dialog on `Escape` or the `Close settings` button.
 - `shortcut-quick-start` launches `/?start=25` directly into a running 25m timer and strips the query string from the URL.
 - `shortcut-pomodoro-autostart` launches `/?mode=pomodoro&autostart=1` directly into a running Pomodoro Focus round.
@@ -22,7 +22,7 @@ Settings let a user customize gentle alert modes (chime tone/volume/preview, vib
 Preconditions:
 
 - `control-dot.mjs doctor --run-id "$DOT_VERIFY_RUN_ID"` reports `"healthy": true`.
-- Baseline state is restored with `control-dot.mjs browser reset-storage --run-id "$DOT_VERIFY_RUN_ID"` at viewport `412×915`.
+- Baseline state is restored with `control-dot.mjs browser reset-storage --run-id "$DOT_VERIFY_RUN_ID"` at viewport `412x915`.
 
 - **Cycle top-bar alert preset.** Tap the alert icon twice. Run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "/Alerts: soft chime/"`, check `browser state` (`localStorage.settings.alerts.chime: false`, `vibrate: true`), then run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "/Alerts: vibrate only/"`. `localStorage.settings.alerts` becomes `chime: false, vibrate: false, flash: true`.
 - **Open Settings and tune alerts.** Open Settings, re-enable Soft chime, choose `Bowl`, adjust volume, and preview. Run `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Open settings"`, `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role checkbox --name "Soft chime"`, `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Bowl"`, `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser set-range --run-id "$DOT_VERIFY_RUN_ID" --name "Volume" --value 0.4`, and `.agents/skills/verify-dot-timer/scripts/control-dot.mjs browser click --run-id "$DOT_VERIFY_RUN_ID" --role button --name "Preview"`. `browser state` shows `localStorage.settings.alerts.tone: "bowl"`, `volume: 0.4`, and `pageErrors: []`.
@@ -33,6 +33,6 @@ Preconditions:
 
 ## Gotchas
 
-- `Preview` synthesizes Web Audio in headless Chrome without audible speakers; verify `pageErrors: []` and persisted `alerts.tone`/`alerts.volume`, and report physical sound output as unverified in headless mode.
-- `Background notification` requires browser notification permission; in headless Chrome the permission prompt is denied/default unless granted explicitly, so do not assert `alerts.notifications: true` unless permission is granted.
-- Changing Pomodoro durations while a Pomodoro timer is already running or paused takes effect on the next phase or reset, not mid-countdown.
+- `Preview` synthesizes Web Audio in headless Chrome without audible speakers. Verify `pageErrors: []` and persisted `alerts.tone` and `alerts.volume`, and report physical sound output as unverified in headless mode.
+- `Background notification` requires browser notification permission. In headless Chrome the permission prompt is denied or default unless granted explicitly, so do not assert `alerts.notifications: true` unless permission is granted.
+- Changing Pomodoro durations while a Pomodoro timer is running or paused takes effect on the next phase or reset, not mid-countdown.

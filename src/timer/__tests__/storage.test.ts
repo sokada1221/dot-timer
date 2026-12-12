@@ -14,7 +14,7 @@ describe('storage', () => {
     window.localStorage.clear();
   });
 
-  it('persists and restores custom settings cleanly', () => {
+  it('persists and restores custom settings', () => {
     const custom = {
       ...DEFAULT_SETTINGS,
       displayMode: 'numbers' as const,
