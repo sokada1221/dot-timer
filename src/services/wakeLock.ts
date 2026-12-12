@@ -6,51 +6,144 @@ export interface WakeLockController {
   dispose(): void;
 }
 
+export function isWakeLockSupported(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    'wakeLock' in navigator &&
+    typeof navigator.wakeLock?.request === 'function'
+  );
+}
+
+/**
+ * Coordinates Screen Wake Lock acquisition, visibility re-acquisition, and release
+ * without leaking sentinels or letting stale async continuations overwrite status.
+ */
 export function createWakeLockController(
   onStatusChange?: (active: boolean) => void,
 ): WakeLockController {
-  const supported =
-    typeof navigator !== 'undefined' &&
-    'wakeLock' in navigator &&
-    typeof navigator.wakeLock?.request === 'function';
+  const supported = isWakeLockSupported();
 
   let sentinel: WakeLockSentinel | null = null;
   let desired = false;
+  let disposed = false;
+  let acquireInFlight: Promise<boolean> | null = null;
+  let acquireToken: object | null = null;
+  let requestGen = 0;
+  let lastNotified: boolean | null = null;
 
-  const notify = (active: boolean): void => {
-    onStatusChange?.(active);
+  const isVisible = (): boolean =>
+    typeof document === 'undefined' || document.visibilityState === 'visible';
+
+  const isActive = (): boolean => Boolean(sentinel && !sentinel.released);
+
+  const syncStatus = (): void => {
+    if (disposed) {
+      return;
+    }
+    const active = isActive();
+    if (lastNotified !== active) {
+      lastNotified = active;
+      onStatusChange?.(active);
+    }
   };
 
-  const acquire = async (): Promise<boolean> => {
-    if (!supported || !desired) {
-      return false;
-    }
-    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
-      return false;
-    }
-    if (sentinel && !sentinel.released) {
-      return true;
+  const releaseSentinel = async (target: WakeLockSentinel): Promise<void> => {
+    if (target.released) {
+      return;
     }
     try {
-      const next = await navigator.wakeLock.request('screen');
-      sentinel = next;
-      next.addEventListener('release', () => {
-        if (sentinel === next) {
-          sentinel = null;
-          notify(false);
-        }
-      });
-      notify(true);
-      return true;
+      await target.release();
     } catch {
-      notify(false);
-      return false;
+      // Ignore release errors if the browser already dropped the lock.
     }
+  };
+
+  const acquire = (): Promise<boolean> => {
+    if (!supported || disposed || !desired || !isVisible()) {
+      return Promise.resolve(false);
+    }
+    if (isActive()) {
+      return Promise.resolve(true);
+    }
+    if (acquireInFlight) {
+      return acquireInFlight;
+    }
+
+    const token = {};
+    acquireToken = token;
+    const clearIfCurrent = (): void => {
+      if (acquireToken === token) {
+        acquireToken = null;
+        acquireInFlight = null;
+      }
+    };
+
+    const promise = (async (): Promise<boolean> => {
+      while (!disposed && desired && isVisible()) {
+        if (isActive()) {
+          clearIfCurrent();
+          return true;
+        }
+        const startedGen = requestGen;
+        let next: WakeLockSentinel;
+        try {
+          next = await navigator.wakeLock.request('screen');
+        } catch {
+          // Retry once if visibility returned or enable() flipped desired while the request was pending.
+          if (!disposed && desired && isVisible() && requestGen !== startedGen) {
+            continue;
+          }
+          clearIfCurrent();
+          syncStatus();
+          return false;
+        }
+
+        // Clear single-flight tracking before releasing a cancelled lock so a subsequent enable() isn't blocked.
+        if (disposed || !desired || !isVisible()) {
+          clearIfCurrent();
+          await releaseSentinel(next);
+          syncStatus();
+          return false;
+        }
+
+        if (next.released) {
+          if (requestGen !== startedGen) {
+            continue;
+          }
+          clearIfCurrent();
+          syncStatus();
+          return false;
+        }
+
+        clearIfCurrent();
+        sentinel = next;
+        next.addEventListener('release', () => {
+          if (sentinel === next) {
+            sentinel = null;
+            syncStatus();
+          }
+        });
+        syncStatus();
+        return true;
+      }
+
+      clearIfCurrent();
+      syncStatus();
+      return false;
+    })();
+
+    if (acquireToken === token) {
+      acquireInFlight = promise;
+    }
+    return promise;
   };
 
   const handleVisibilityChange = (): void => {
-    if (desired && typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      void acquire();
+    if (isVisible()) {
+      requestGen += 1;
+      if (desired && !disposed) {
+        void acquire();
+      }
     }
   };
 
@@ -60,33 +153,43 @@ export function createWakeLockController(
 
   return {
     supported,
-    isActive: () => Boolean(sentinel && !sentinel.released),
+    isActive,
     enable: async () => {
+      if (disposed) {
+        return false;
+      }
+      if (!desired) {
+        requestGen += 1;
+      }
       desired = true;
       return acquire();
     },
     disable: async () => {
+      if (disposed) {
+        return;
+      }
       desired = false;
       const current = sentinel;
       sentinel = null;
       if (current && !current.released) {
-        try {
-          await current.release();
-        } catch {
-          // Ignore release errors if the browser already dropped the lock.
-        }
+        await releaseSentinel(current);
       }
-      notify(false);
+      syncStatus();
     },
     dispose: () => {
+      if (disposed) {
+        return;
+      }
+      disposed = true;
       desired = false;
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibilityChange);
       }
-      if (sentinel && !sentinel.released) {
-        sentinel.release().catch(() => {});
-      }
+      const current = sentinel;
       sentinel = null;
+      if (current && !current.released) {
+        void releaseSentinel(current);
+      }
     },
   };
 }

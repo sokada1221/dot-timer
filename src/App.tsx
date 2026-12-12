@@ -17,7 +17,7 @@ import { PresetDock } from './components/PresetDock';
 import { SettingsSheet } from './components/SettingsSheet';
 import { triggerCompletionAlerts, triggerPreEndAlert } from './services/alerts';
 import { LocalWorkerScheduler, type TimerScheduler } from './services/scheduler';
-import { createWakeLockController } from './services/wakeLock';
+import { createWakeLockController, isWakeLockSupported } from './services/wakeLock';
 import { computeBurnInOffset } from './timer/pixelGrid';
 import {
   loadSettings,
@@ -86,11 +86,7 @@ export function App() {
   const schedulerRef = useRef<TimerScheduler | null>(null);
   const wakeLockRef = useRef<ReturnType<typeof createWakeLockController> | null>(null);
 
-  if (wakeLockRef.current === null) {
-    wakeLockRef.current = createWakeLockController(setWakeLockActive);
-  }
-
-  const wakeLockSupported = wakeLockRef.current.supported;
+  const wakeLockSupported = isWakeLockSupported();
 
   const fullscreenSupported =
     typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
@@ -111,8 +107,17 @@ export function App() {
   }, [timer]);
 
   useEffect(() => {
+    const controller = createWakeLockController(setWakeLockActive);
+    wakeLockRef.current = controller;
     return () => {
-      wakeLockRef.current?.dispose();
+      controller.dispose();
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
       if (autoAdvanceTimeoutRef.current !== null) {
         clearTimeout(autoAdvanceTimeoutRef.current);
       }
