@@ -9,27 +9,29 @@ export const colors = {
 
 function classify(v) {
   const held = v.osLocks.length > 0;
-  const leaked = v.osLocks.some((id) => id !== v.sentinel && id !== v.relInFlight);
-  const zombie = !v.desired && v.relInFlight === 0 && held;
-  const mismatch = !v.disposed && v.reqInFlight === 0 && v.relInFlight === 0 && v.uiActive !== held;
-  return { held, leaked, zombie, mismatch };
+  const relSet = Array.isArray(v.relInFlight) ? v.relInFlight : [];
+  const releasing = relSet.length > 0;
+  const leaked = v.osLocks.some((id) => id !== v.sentinel && !relSet.includes(id));
+  const zombie = !v.desired && !releasing && held;
+  const mismatch = !v.disposed && v.reqInFlight === 0 && !releasing && v.uiActive !== held;
+  return { held, releasing, leaked, zombie, mismatch };
 }
 
 export const state = (v) => {
-  const { held, leaked, zombie, mismatch } = classify(v);
+  const { held, releasing, leaked, zombie, mismatch } = classify(v);
   if (leaked) return 'Leaked wake lock held';
   if (zombie) return 'Stopped with screen locked';
   if (mismatch) return 'Locked awake, UI says off';
   if (v.reqInFlight > 0) return v.desired ? 'Acquiring wake lock' : 'Stopped while acquire in flight';
-  if (v.relInFlight > 0) return 'Releasing wake lock';
+  if (releasing) return 'Releasing wake lock';
   if (held) return 'Screen locked awake';
   return 'Screen unlocked';
 };
 
 export const group = (v) => {
-  const { held, leaked, zombie, mismatch } = classify(v);
+  const { held, releasing, leaked, zombie, mismatch } = classify(v);
   if (leaked || zombie || mismatch) return 'broken';
-  if (v.reqInFlight > 0 || v.relInFlight > 0) return 'pending';
+  if (v.reqInFlight > 0 || releasing) return 'pending';
   if (held) return 'awake';
   return 'idle';
 };
