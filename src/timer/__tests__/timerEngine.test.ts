@@ -58,6 +58,16 @@ describe('timerEngine', () => {
     expect(resumed.endTime).toBe(t0 + 57 * MS_PER_MINUTE);
   });
 
+  it('completes instead of pausing when pauseTimer runs at or past endTime', () => {
+    const t0 = 1_000_000;
+    const running = startQuickTimer(5, t0);
+    const completed = pauseTimer(running, t0 + 5 * MS_PER_MINUTE);
+
+    expect(completed.status).toBe('completed');
+    expect(completed.remainingMs).toBe(0);
+    expect(completed.endTime).toBeNull();
+  });
+
   it('cycles Pomodoro Focus -> Short Break -> ... -> Long Break -> Focus round 1', () => {
     const now = 5_000_000;
     let state = createInitialState('pomodoro', DEFAULT_SETTINGS);

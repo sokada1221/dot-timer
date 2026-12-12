@@ -85,6 +85,7 @@ export function App() {
   const autoAdvanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const schedulerRef = useRef<TimerScheduler | null>(null);
   const wakeLockRef = useRef<ReturnType<typeof createWakeLockController> | null>(null);
+  const prevTimerRef = useRef<TimerState>(timer);
 
   const wakeLockSupported = isWakeLockSupported();
 
@@ -131,47 +132,54 @@ export function App() {
     }
   }, []);
 
-  const handleTick = useCallback((now: number) => {
-    let completedSnapshot: TimerState | null = null;
-    let preEndTriggered = false;
-
-    setTimer((prev) => {
-      const result = tickTimer(prev, now);
-      if (result.justCompleted) {
-        completedSnapshot = result.state;
+  const scheduleAutoAdvance = useCallback(() => {
+    clearAutoAdvance();
+    autoAdvanceTimeoutRef.current = setTimeout(() => {
+      autoAdvanceTimeoutRef.current = null;
+      if (!settingsRef.current.pomodoro.autoStartNext) {
+        return;
       }
-      if (result.justHitPreEnd) {
-        preEndTriggered = true;
-      }
-      return result.state;
-    });
+      setTimer((current) => {
+        if (current.status !== 'completed' || current.mode !== 'pomodoro') {
+          return current;
+        }
+        return advancePomodoroPhase(current, settingsRef.current, Date.now(), true);
+      });
+    }, 2400);
+  }, [clearAutoAdvance]);
 
-    if (preEndTriggered) {
+  useEffect(() => {
+    const prev = prevTimerRef.current;
+    prevTimerRef.current = timer;
+
+    if (!prev.preEndCueFired && timer.preEndCueFired && timer.status === 'running') {
       void triggerPreEndAlert(settingsRef.current.alerts);
     }
 
-    if (completedSnapshot) {
-      const finished: TimerState = completedSnapshot;
+    if (prev.status === 'running' && timer.status === 'completed') {
       setAmbient(false);
       void triggerCompletionAlerts(
         settingsRef.current.alerts,
-        finished.mode,
-        finished.phase,
+        timer.mode,
+        timer.phase,
       );
-
-      if (finished.mode === 'pomodoro' && settingsRef.current.pomodoro.autoStartNext) {
-        clearAutoAdvance();
-        autoAdvanceTimeoutRef.current = setTimeout(() => {
-          setTimer((current) => {
-            if (current.status !== 'completed' || current.mode !== 'pomodoro') {
-              return current;
-            }
-            return advancePomodoroPhase(current, settingsRef.current, Date.now(), true);
-          });
-        }, 2400);
+      if (timer.mode === 'pomodoro' && settingsRef.current.pomodoro.autoStartNext) {
+        scheduleAutoAdvance();
       }
+    } else if (timer.status !== 'completed' || timer.mode !== 'pomodoro') {
+      clearAutoAdvance();
     }
-  }, [clearAutoAdvance]);
+  }, [timer, scheduleAutoAdvance, clearAutoAdvance]);
+
+  useEffect(() => {
+    if (!settings.pomodoro.autoStartNext) {
+      clearAutoAdvance();
+    }
+  }, [settings.pomodoro.autoStartNext, clearAutoAdvance]);
+
+  const handleTick = useCallback((now: number) => {
+    setTimer((prev) => tickTimer(prev, now).state);
+  }, []);
 
   useEffect(() => {
     const scheduler = new LocalWorkerScheduler(handleTick, 500);
@@ -344,6 +352,9 @@ export function App() {
   };
 
   const handleSettingsChange = (next: AppSettings) => {
+    if (!next.pomodoro.autoStartNext) {
+      clearAutoAdvance();
+    }
     setSettings(next);
     setTimer((prev) => {
       if (prev.status === 'idle' && prev.mode === 'pomodoro') {
