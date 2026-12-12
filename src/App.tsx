@@ -17,6 +17,7 @@ import { PresetDock } from './components/PresetDock';
 import { SettingsSheet } from './components/SettingsSheet';
 import { triggerCompletionAlerts, triggerPreEndAlert } from './services/alerts';
 import { LocalWorkerScheduler, type TimerScheduler } from './services/scheduler';
+import { disposeAudioEngine, primeAudio } from './services/soundEngine';
 import { createWakeLockController, isWakeLockSupported } from './services/wakeLock';
 import { computeBurnInOffset } from './timer/pixelGrid';
 import {
@@ -119,6 +120,7 @@ export function App() {
 
   useEffect(() => {
     return () => {
+      disposeAudioEngine();
       if (autoAdvanceTimeoutRef.current !== null) {
         clearTimeout(autoAdvanceTimeoutRef.current);
       }
@@ -290,12 +292,18 @@ export function App() {
   };
 
   const handleStartPreset = (minutes: number) => {
+    if (settings.alerts.chime) {
+      primeAudio();
+    }
     clearAutoAdvance();
     setTimer(startQuickTimer(minutes, Date.now()));
     bumpActivity();
   };
 
   const handleStartOrResume = () => {
+    if (settings.alerts.chime) {
+      primeAudio();
+    }
     clearAutoAdvance();
     setTimer((prev) => startTimer(prev, settings, Date.now()));
     bumpActivity();
@@ -323,12 +331,18 @@ export function App() {
   };
 
   const handleNextPhaseStart = () => {
+    if (settings.alerts.chime) {
+      primeAudio();
+    }
     clearAutoAdvance();
     setTimer((prev) => advancePomodoroPhase(prev, settings, Date.now(), true));
     bumpActivity();
   };
 
   const handleRepeatQuick = () => {
+    if (settings.alerts.chime) {
+      primeAudio();
+    }
     clearAutoAdvance();
     const minutes = Math.max(1, Math.round(timer.totalMs / 60_000));
     setTimer(startQuickTimer(minutes, Date.now()));
@@ -344,6 +358,10 @@ export function App() {
   };
 
   const handleCycleAlert = () => {
+    const nextAlerts = cycleAlertPreset(settings.alerts);
+    if (nextAlerts.chime) {
+      primeAudio();
+    }
     setSettings((prev) => ({
       ...prev,
       alerts: cycleAlertPreset(prev.alerts),
@@ -352,6 +370,9 @@ export function App() {
   };
 
   const handleSettingsChange = (next: AppSettings) => {
+    if (!settings.alerts.chime && next.alerts.chime) {
+      primeAudio();
+    }
     if (!next.pomodoro.autoStartNext) {
       clearAutoAdvance();
     }

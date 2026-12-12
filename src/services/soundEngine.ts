@@ -2,12 +2,99 @@ import type { ChimeTone, PomodoroPhase } from '../timer/types';
 
 type WebAudioContextConstructor = typeof AudioContext;
 
+let sharedCtx: AudioContext | null = null;
+let suspendTimer: ReturnType<typeof setTimeout> | null = null;
+let activePlaybackToken = 0;
+
 function getAudioContextConstructor(): WebAudioContextConstructor | null {
   if (typeof window === 'undefined') {
     return null;
   }
   const win = window as Window & { webkitAudioContext?: WebAudioContextConstructor };
   return window.AudioContext ?? win.webkitAudioContext ?? null;
+}
+
+function getSharedAudioContext(): AudioContext | null {
+  if (sharedCtx && sharedCtx.state !== 'closed') {
+    return sharedCtx;
+  }
+  const AudioCtx = getAudioContextConstructor();
+  if (!AudioCtx) {
+    return null;
+  }
+  try {
+    sharedCtx = new AudioCtx();
+    return sharedCtx;
+  } catch {
+    return null;
+  }
+}
+
+function clearSuspendTimer(): void {
+  if (suspendTimer !== null) {
+    clearTimeout(suspendTimer);
+    suspendTimer = null;
+  }
+}
+
+async function resumeWithTimeout(ctx: AudioContext, timeoutMs: number): Promise<void> {
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  try {
+    await Promise.race([
+      ctx.resume().catch(() => {}),
+      new Promise<void>((resolve) => {
+        timerId = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } catch {
+  } finally {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+  }
+}
+
+export function primeAudio(): void {
+  const ctx = getSharedAudioContext();
+  if (!ctx) {
+    return;
+  }
+  const token = activePlaybackToken;
+  try {
+    const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch {
+  }
+
+  const suspendIfIdle = () => {
+    if (
+      token === activePlaybackToken &&
+      suspendTimer === null &&
+      sharedCtx === ctx &&
+      ctx.state === 'running'
+    ) {
+      ctx.suspend().catch(() => {});
+    }
+  };
+
+  if (ctx.state !== 'running') {
+    void ctx.resume().then(suspendIfIdle).catch(() => {});
+  } else {
+    suspendIfIdle();
+  }
+}
+
+export function disposeAudioEngine(): void {
+  clearSuspendTimer();
+  activePlaybackToken += 1;
+  const ctx = sharedCtx;
+  sharedCtx = null;
+  if (ctx && ctx.state !== 'closed') {
+    ctx.close().catch(() => {});
+  }
 }
 
 function clampVolume(volume: number): number {
@@ -116,36 +203,44 @@ function scheduleBowlTone(
   });
 }
 
-// Opens a short-lived AudioContext solely for the alert and closes it immediately after,
-// so audio stays completely idle while a focus session runs.
 async function runShortAudio(
   render: (ctx: AudioContext, master: GainNode, now: number) => number,
   volume: number,
 ): Promise<void> {
-  const AudioCtx = getAudioContextConstructor();
   const safeVolume = clampVolume(volume);
-  if (!AudioCtx || safeVolume <= 0) {
+  if (safeVolume <= 0) {
     return;
   }
 
-  let ctx: AudioContext | null = null;
+  clearSuspendTimer();
+  const token = ++activePlaybackToken;
+
+  const ctx = getSharedAudioContext();
+  if (!ctx) {
+    return;
+  }
+
   try {
-    ctx = new AudioCtx();
-    if (ctx.state === 'suspended') {
-      await ctx.resume();
+    if (ctx.state !== 'running') {
+      await resumeWithTimeout(ctx, 1500);
     }
+    if (token !== activePlaybackToken || sharedCtx !== ctx || ctx.state !== 'running') {
+      return;
+    }
+
     const master = ctx.createGain();
     master.gain.setValueAtTime(safeVolume * 0.45, ctx.currentTime);
     master.connect(ctx.destination);
 
     const durationSec = render(ctx, master, ctx.currentTime + 0.02);
-    const closeDelayMs = Math.ceil((durationSec + 0.25) * 1000);
-    const activeCtx = ctx;
-    setTimeout(() => {
-      activeCtx.close().catch(() => {});
-    }, closeDelayMs);
+    const suspendDelayMs = Math.ceil((durationSec + 0.25) * 1000);
+    suspendTimer = setTimeout(() => {
+      suspendTimer = null;
+      if (token === activePlaybackToken && sharedCtx === ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+    }, suspendDelayMs);
   } catch {
-    ctx?.close().catch(() => {});
   }
 }
 

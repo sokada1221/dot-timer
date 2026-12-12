@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { DEFAULT_SETTINGS } from '../timer/types';
 
-const { completionAlertSpy, preEndAlertSpy } = vi.hoisted(() => ({
+const { completionAlertSpy, preEndAlertSpy, primeAudioSpy } = vi.hoisted(() => ({
   completionAlertSpy: vi.fn(async () => {}),
   preEndAlertSpy: vi.fn(async () => {}),
+  primeAudioSpy: vi.fn(),
 }));
 
 vi.mock('../services/alerts', async (importOriginal) => {
@@ -15,6 +16,14 @@ vi.mock('../services/alerts', async (importOriginal) => {
     ...actual,
     triggerCompletionAlerts: completionAlertSpy,
     triggerPreEndAlert: preEndAlertSpy,
+  };
+});
+
+vi.mock('../services/soundEngine', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/soundEngine')>();
+  return {
+    ...actual,
+    primeAudio: primeAudioSpy,
   };
 });
 
@@ -27,6 +36,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/');
     completionAlertSpy.mockClear();
     preEndAlertSpy.mockClear();
+    primeAudioSpy.mockClear();
   });
 
   afterEach(() => {
@@ -308,5 +318,18 @@ describe('App', () => {
 
     expect(screen.getByText('Session complete')).toBeInTheDocument();
     expect(completionAlertSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('primes audio on user start gestures only when chime is enabled', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /start 5 minute timer/i }));
+    expect(primeAudioSpy).toHaveBeenCalledTimes(1);
+
+    primeAudioSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /alerts: soft chime/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reset timer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start 5 minute timer/i }));
+    expect(primeAudioSpy).not.toHaveBeenCalled();
   });
 });

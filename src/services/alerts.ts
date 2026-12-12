@@ -45,7 +45,11 @@ export function triggerGentleVibration(pattern: number[] = GENTLE_VIBRATE_PATTER
   }
 }
 
-async function sendBackgroundNotification(mode: AppMode, phase: PomodoroPhase): Promise<void> {
+async function sendBackgroundNotification(
+  mode: AppMode,
+  phase: PomodoroPhase,
+  withVibrate: boolean,
+): Promise<void> {
   if (!supportsNotifications() || Notification.permission !== 'granted') {
     return;
   }
@@ -64,6 +68,7 @@ async function sendBackgroundNotification(mode: AppMode, phase: PomodoroPhase): 
     badge: './icons/icon-192.png',
     tag: 'dot-timer-complete',
     silent: false,
+    ...(withVibrate ? { vibrate: GENTLE_VIBRATE_PATTERN } : {}),
   };
 
   try {
@@ -88,11 +93,17 @@ export async function triggerCompletionAlerts(
   if (alerts.vibrate) {
     triggerGentleVibration(GENTLE_VIBRATE_PATTERN);
   }
+
+  const tasks: Promise<void>[] = [];
   if (alerts.chime) {
-    await playChime(alerts.tone, alerts.volume, phase);
+    tasks.push(playChime(alerts.tone, alerts.volume, phase));
   }
   if (alerts.notifications && typeof document !== 'undefined' && document.hidden) {
-    await sendBackgroundNotification(mode, phase);
+    tasks.push(sendBackgroundNotification(mode, phase, alerts.vibrate));
+  }
+
+  if (tasks.length > 0) {
+    await Promise.allSettled(tasks);
   }
 }
 
