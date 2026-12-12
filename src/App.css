@@ -852,7 +852,7 @@ button:focus-visible {
   }
 }
 
-/* Landscape phone desk ergonomics */
+/* Landscape layout */
 @media (orientation: landscape) and (max-height: 540px) {
   .app-shell {
     grid-template-rows: auto 1fr;

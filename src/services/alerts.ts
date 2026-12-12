@@ -57,10 +57,10 @@ async function sendBackgroundNotification(
   const title = mode === 'pomodoro' ? `${label} complete` : 'Time is up';
   const body =
     mode === 'pomodoro' && phase === 'focus'
-      ? 'Ready for a calm break.'
+      ? 'Time for a break.'
       : mode === 'pomodoro'
-        ? 'Ready to focus again.'
-        : 'Your interval has ended.';
+        ? 'Time to focus.'
+        : 'Timer finished.';
 
   const options: NotificationOptions & { vibrate?: number[] } = {
     body,

@@ -1,21 +1,28 @@
-# Dot — Minimal Pomodoro Timer (PWA)
+# Dot
 
-A calm, phone-first Pomodoro and interval timer with a dot-matrix display and gentle alerts.
+Dot is a Pomodoro and interval timer web app with a pixel grid display and Web Audio chimes.
 
-Live app: https://sokada1221.github.io/dot-timer/
+Open Dot at https://sokada1221.github.io/dot-timer/.
 
 ## Features
-- **Pixel View (default) & Minutes-Only Number View:** Tap the timer face to switch between 1-dot-per-minute pixels (adaptive 5-wide for ≤25m, 10-wide for 26–120m) and minutes-only numbers without ticking seconds.
-- **Quick Presets & Pomodoro Cycle:** One-tap `5`, `10`, `25`, `60` minute blocks plus custom durations (`1–120m`), or switch to a configurable Focus / Short Break / Long Break cycle.
-- **Gentle Alerts:** Synthesized Web Audio chimes (*Felt*, *Wood*, *Bowl*), soft vibration, and silent pixel-flash. Audio stays idle while counting down so your music plays undisturbed.
-- **Desk & OLED Ambient Mode:** Keeps the screen awake via the Screen Wake Lock API (Firefox, Chrome, Safari) and auto-dims into pure `#000000` OLED black with slow pixel drift to guard OLED screens.
-- **Offline PWA & Android Shortcuts:** Works offline via Service Worker and defines Android long-press shortcuts (`25m Focus`, `5m Break`, `Pomodoro`).
 
-## Install on Android (Pixel)
-1. Open https://sokada1221.github.io/dot-timer/ in **Firefox** or **Chrome**.
-2. Open the browser menu (⋮) and tap **Install** (or **Add to Home screen**).
+- Tap the timer display to switch between a 1-dot-per-minute pixel grid and a minutes-only number readout with no seconds. The grid uses up to 5 columns for timers up to 25 minutes and 10 columns for timers from 26 to 120 minutes.
+- Start a 5, 10, 25, or 60 minute timer in one tap, set a custom length from 1 to 120 minutes, or switch to a configurable Focus, Short Break, and Long Break cycle.
+- Use synthesized Web Audio chimes in Felt, Wood, or Bowl tones, vibration, or a silent display flash. Audio stays idle during a countdown so music keeps playing.
+- Keep the screen awake with the Screen Wake Lock API in Firefox, Chrome, and Safari. Auto-dim fades controls onto a `#000000` black background and shifts the display by up to 7 pixels horizontally and 9 pixels vertically each minute to reduce burn-in on OLED screens.
+- A Service Worker caches the app for offline use. Installing Dot on Android registers long-press shortcuts for `25m Focus`, `5m Break`, and `Pomodoro`.
 
-## Local Development
+## Install on Android
+
+Use Chrome to install Dot as a standalone app.
+
+1. Open https://sokada1221.github.io/dot-timer/ in Chrome.
+2. Open the browser menu and tap Add to Home screen.
+3. Choose Install when Chrome asks whether to install or create a shortcut.
+
+Firefox on Android only adds a home-screen shortcut and cannot install Dot as a standalone app.
+
+## Local development
 
 ```bash
 npm install
@@ -32,7 +39,7 @@ npm run preview
 
 ## Deployment
 
-Pushes to `main` run tests and deploy the static PWA to GitHub Pages via `.github/workflows/deploy.yml`. To build locally for a custom subpath:
+Pushes to `main` run tests and deploy the app to GitHub Pages via `.github/workflows/deploy.yml`. To build for a custom subpath:
 
 ```bash
 VITE_BASE_PATH=/dot-timer/ npm run build

@@ -57,7 +57,7 @@ describe('pixelGrid', () => {
     expect(layout.cells.every((c) => c.state === 'completed')).toBe(true);
   });
 
-  it('bounds OLED burn-in offset within subtle pixel drift', () => {
+  it('bounds burn-in offset to 7px horizontally and 9px vertically', () => {
     for (let step = 0; step < 30; step += 1) {
       const { x, y } = computeBurnInOffset(step);
       expect(Math.abs(x)).toBeLessThanOrEqual(7);

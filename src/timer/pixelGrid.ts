@@ -74,7 +74,7 @@ export function buildPixelGrid(
   };
 }
 
-// Gentle sub-10px Lissajous drift keeps OLED pixels rotating evenly during ambient desk mode.
+// Shifts the display by up to 7px horizontally and 9px vertically to reduce OLED burn-in.
 export function computeBurnInOffset(step: number): { x: number; y: number } {
   const angle = step * 0.85;
   return {

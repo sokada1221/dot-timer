@@ -99,7 +99,7 @@ export function SettingsSheet({
 
         <div className="sheet-body">
           <section className="settings-section">
-            <h3>Gentle Alerts</h3>
+            <h3>Alerts</h3>
 
             <label className="setting-row">
               <span>Soft chime</span>
@@ -160,7 +160,7 @@ export function SettingsSheet({
 
             <label className="setting-row">
               <div>
-                <span>Gentle vibrate</span>
+                <span>Vibrate</span>
                 {!vibrationSupported && (
                   <p className="setting-hint">Not supported in this browser</p>
                 )}
@@ -185,8 +185,8 @@ export function SettingsSheet({
 
             <label className="setting-row">
               <div>
-                <span>1-minute soft cue</span>
-                <p className="setting-hint">Subtle nudge when 1 minute remains</p>
+                <span>1-minute warning</span>
+                <p className="setting-hint">Chime or vibrate when 1 minute remains</p>
               </div>
               <input
                 type="checkbox"
@@ -203,7 +203,7 @@ export function SettingsSheet({
                   <p className="setting-hint">
                     {notifPerm === 'denied'
                       ? 'Blocked in browser notification settings'
-                      : 'Show a quiet banner when tabbed away'}
+                      : 'Show a notification when this tab is hidden'}
                   </p>
                 </div>
                 <input
@@ -218,7 +218,7 @@ export function SettingsSheet({
           </section>
 
           <section className="settings-section">
-            <h3>Pomodoro Cycle</h3>
+            <h3>Pomodoro cycle</h3>
 
             <div className="setting-row">
               <span>Focus</span>
@@ -348,7 +348,7 @@ export function SettingsSheet({
           </section>
 
           <section className="settings-section">
-            <h3>Desk &amp; OLED</h3>
+            <h3>Desk and screen</h3>
 
             <label className="setting-row">
               <div>
@@ -372,7 +372,7 @@ export function SettingsSheet({
               <div>
                 <span>Auto-dim OLED mode</span>
                 <p className="setting-hint">
-                  Pure black background with slow pixel shift to guard OLED screens
+                  Black background with slow pixel shift to reduce OLED burn-in
                 </p>
               </div>
               <input
@@ -403,7 +403,7 @@ export function SettingsSheet({
             )}
 
             <p className="sheet-footnote">
-              Audio stays idle while counting down so Spotify and other music play undisturbed.
+              Audio stays idle during a countdown so music keeps playing.
             </p>
           </section>
         </div>
