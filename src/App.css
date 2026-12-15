@@ -233,11 +233,12 @@ button:focus-visible {
 }
 
 .display-frame {
+  --frame-size: min(82vw, 332px);
   transition: transform 1.6s ease-in-out;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(82vw, 332px);
+  width: var(--frame-size);
   aspect-ratio: 1 / 1;
 }
 
@@ -282,31 +283,38 @@ button:focus-visible {
 .pixel-matrix {
   --grid-cols: 5;
   --grid-rows: 5;
+  --grid-start-row: 1;
+  --grid-start-col: 1;
+  --matrix-box: calc(var(--frame-size) - 84px);
+  --dot-gap: clamp(5px, calc(var(--matrix-box) * 0.24 / var(--grid-cols)), 14px);
+  --dot-size: min(
+    34px,
+    calc((var(--matrix-box) - (var(--grid-cols) - 1) * var(--dot-gap)) / var(--grid-cols))
+  );
   display: grid;
-  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
-  gap: clamp(9px, 3vw, 15px);
-  width: 100%;
-  max-width: 244px;
-  place-items: center;
+  grid-template-columns: repeat(var(--grid-cols), var(--dot-size));
+  grid-template-rows: repeat(var(--grid-rows), var(--dot-size));
+  gap: var(--dot-gap);
+  width: fit-content;
 }
 
-.pixel-surface[data-dense='true'] .pixel-matrix {
-  gap: clamp(5px, 1.7vw, 9px);
-  max-width: 268px;
+.pixel-matrix[data-empty-rows='true']::before {
+  content: '';
+  grid-row: 1 / var(--grid-start-row);
+  grid-column: 1 / -1;
 }
 
 .pixel-dot {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  max-width: 34px;
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: 50%;
   background: var(--led-off);
   transition: background-color 450ms ease, opacity 450ms ease, box-shadow 450ms ease,
     transform 450ms ease;
 }
 
-.pixel-surface[data-dense='true'] .pixel-dot {
-  max-width: 20px;
+.pixel-dot:first-child {
+  grid-column-start: var(--grid-start-col, 1);
 }
 
 .pixel-dot[data-state='remaining'],
@@ -877,7 +885,7 @@ button:focus-visible {
   }
 
   .display-frame {
-    width: min(68dvh, 270px);
+    --frame-size: min(68dvh, 270px);
   }
 
   .bottom-dock {
