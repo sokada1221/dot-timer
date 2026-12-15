@@ -12,6 +12,8 @@ export interface PixelGridLayout {
   remainingMinutes: number;
   columns: number;
   rows: number;
+  startRow: number;
+  startColumn: number;
   cells: PixelCell[];
   minuteProgress: number;
 }
@@ -27,13 +29,7 @@ export function computeRemainingMinutes(remainingMs: number): number {
 
 export function getAdaptiveColumns(totalMinutes: number): number {
   const clamped = Math.max(1, Math.min(120, Math.round(totalMinutes)));
-  if (clamped <= 5) {
-    return clamped;
-  }
-  if (clamped <= 25) {
-    return 5;
-  }
-  return 10;
+  return Math.ceil(Math.sqrt(clamped));
 }
 
 export function buildPixelGrid(
@@ -45,7 +41,10 @@ export function buildPixelGrid(
   const remainingMinutes = Math.min(totalMinutes, computeRemainingMinutes(remainingMs));
   const elapsedMinutes = totalMinutes - remainingMinutes;
   const columns = getAdaptiveColumns(totalMinutes);
-  const rows = Math.ceil(totalMinutes / columns);
+  const rows = columns;
+  const emptySlots = columns * rows - totalMinutes;
+  const startRow = Math.floor(emptySlots / columns) + 1;
+  const startColumn = (emptySlots % columns) + 1;
 
   const remainderMs = remainingMs > 0 ? remainingMs % MS_PER_MINUTE : 0;
   const minuteProgress =
@@ -69,6 +68,8 @@ export function buildPixelGrid(
     remainingMinutes,
     columns,
     rows,
+    startRow,
+    startColumn,
     cells,
     minuteProgress,
   };
