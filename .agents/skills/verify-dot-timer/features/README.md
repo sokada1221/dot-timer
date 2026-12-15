@@ -41,7 +41,7 @@ Keep implementation internals out of the map. Name only user paths, stable ARIA 
 ## Features
 
 - [Quick timer](./quick-timer.md) covers one-tap presets (`5`, `10`, `25`, `60`), custom durations from 1 to 120 minutes, pause, resume, reset, and reload persistence.
-- [Display views](./display-views.md) covers 5-column and 10-column pixel grids, minutes-only number view, view toggling, and persisted display preference.
+- [Display views](./display-views.md) covers nearest-square pixel grids, minutes-only number view, view toggling, and persisted display preference.
 - [Pomodoro cycle](./pomodoro-cycle.md) covers switching to Pomodoro mode, Focus, Short Break, and Long Break transitions, round dots, and the break theme.
 - [Ambient and desk mode](./oled-ambient.md) covers manual and auto-dim black ambient mode, tap-to-wake without pausing, and landscape desk layout.
 - [Settings, alerts, and launcher shortcuts](./settings-and-shortcuts.md) covers the Settings dialog, alert presets and preview, Pomodoro tuning, and Android PWA shortcut URLs.

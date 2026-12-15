@@ -23,11 +23,12 @@ export function PixelDisplay({
 }: PixelDisplayProps) {
   const layout = buildPixelGrid(totalMs, remainingMs, status);
   const isBreak = phase === 'shortBreak' || phase === 'longBreak';
-  const isDense = layout.columns > 5 || layout.rows > 6;
 
   const gridStyle = {
     '--grid-cols': layout.columns,
     '--grid-rows': layout.rows,
+    '--grid-start-row': layout.startRow,
+    '--grid-start-col': layout.startColumn,
   } as CSSProperties;
 
   const minuteWord = layout.remainingMinutes === 1 ? 'minute' : 'minutes';
@@ -44,13 +45,13 @@ export function PixelDisplay({
       data-status={status}
       data-flash={status === 'completed' && flashEnabled}
       data-ambient={ambient}
-      data-dense={isDense}
       onClick={onToggleView}
       aria-label={label}
     >
       <div
         key={`${isBreak ? 'break' : 'focus'}-${layout.totalMinutes}`}
         className="pixel-matrix"
+        data-empty-rows={layout.startRow > 1 ? 'true' : undefined}
         style={gridStyle}
         role="presentation"
       >

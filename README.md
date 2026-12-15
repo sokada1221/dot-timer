@@ -6,7 +6,7 @@ Open Dot at https://sokada1221.github.io/dot-timer/.
 
 ## Features
 
-- Tap the timer display to switch between a 1-dot-per-minute pixel grid and a minutes-only number readout with no seconds. The grid uses up to 5 columns for timers up to 25 minutes and 10 columns for timers from 26 to 120 minutes.
+- Tap the timer display to switch between a 1-dot-per-minute pixel grid and a minutes-only number readout with no seconds. The grid arranges 1 to 120 minutes into a `k`-by-`k` square (`k = ceil(sqrt(N))`) with any empty slots at the top left.
 - Start a 5, 10, 25, or 60 minute timer in one tap, set a custom length from 1 to 120 minutes, or switch to a configurable Focus, Short Break, and Long Break cycle.
 - Use synthesized Web Audio chimes in Felt, Wood, or Bowl tones, vibration, or a silent display flash. Audio stays idle during a countdown so music keeps playing.
 - Keep the screen awake with the Screen Wake Lock API in Firefox, Chrome, and Safari. Auto-dim fades controls onto a `#000000` black background and shifts the display by up to 7 pixels horizontally and 9 pixels vertically each minute to reduce burn-in on OLED screens.
