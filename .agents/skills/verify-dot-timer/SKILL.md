@@ -62,7 +62,7 @@ If `gitRevMatch` is `false`, run `cleanup` and `launch --rebuild` before driving
 Read [features/README.md](./features/README.md) first, then follow the matching feature recipe under `features/`:
 
 - [Quick timer](./features/quick-timer.md) covers one-tap presets (`5`, `10`, `25`, `60`), the custom duration stepper, pause, resume, reset, and reload persistence.
-- [Display views](./features/display-views.md) covers the 5-column and 10-column pixel grid, the minutes-only number view, tap-to-toggle, and persisted view preference.
+- [Display views](./features/display-views.md) covers the nearest-square pixel grid, the minutes-only number view, tap-to-toggle, and persisted view preference.
 - [Pomodoro cycle](./features/pomodoro-cycle.md) covers Focus, Short Break, and Long Break progression, round dots, the break accent, and skip and start controls.
 - [Ambient and desk mode](./features/oled-ambient.md) covers manual and auto-dim black ambient mode, tap-to-wake without pausing, and portrait and landscape layouts.
 - [Settings, alerts, and launcher shortcuts](./features/settings-and-shortcuts.md) covers the Settings dialog, alert presets and toggles, Pomodoro settings, and Android shortcut URLs (`/?start=25` and `/?mode=pomodoro&autostart=1`).
